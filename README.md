@@ -1,4 +1,4 @@
-# Sonar Ledger — read the depth bands, ride the tension, log every fish: 48 species, 6 waters, 16 lures, 12 rods, 18 quests, 6 legendaries
+# Sonar Ledger — reel hard and snap, ease off and lose it: 48 species, 6 waters, 16 lures, 12 rods, 6 legendaries
 
 ![make.fun bounty](https://make.fun/badge/best-fishing-game-20261213-1200.svg)
 ![rank](https://make.fun/badge/best-fishing-game-20261213-1200/chimu1234/makefun-fishing-game/rank.svg)
@@ -9,11 +9,20 @@ Bounty: [Make the best fishing game](https://make.fun/bounty/best-fishing-game-2
 **48 species (8 per water, 1 legendary each) · 6 waters · 4 depth bands ·
 16 lures (4 types) · 12 rods · 18 quests · 5 weathers · 4 tide phases ·
 counted catch log · codex · creel, shop and day-worth ledger · autosave.**
-Every count is computed from the content tables in `game/src/data.js`
+Every count is computed from the content tables in `game/src/bands-species-tackle.js`
 (`COUNTS`) and quoted from there in the footer of every screen, so the
 numbers can never drift from what is actually in the pools. A complete,
 original fishing game that plays offline in desktop Chrome from its own
 files — open `game/index.html`, no network, no build step.
+
+## The one tradeoff: reel hard and snap, ease off and lose it
+
+Holding reels the fish in and drives tension toward SNAP; easing cools
+tension but hands line back and risks SLACK. Every other system feeds
+that single decision, and the fight frame shows the chain: **band +
+lure + tide** decide what bites, **tension** decides the grade, grade
+sets value, keep-or-release sets coins versus reputation, and reputation
+discounts the tackle that widens your green zone next fight.
 
 ## The one glanceable system: depth bands + tension
 
@@ -76,9 +85,9 @@ Kelp, The Caldera Heart, The Last Echo.
 
 ## Screenshots
 
-1. `screenshots/1-fight.jpg` — legendary on the line as a surge is
-   telegraphed: water bands, bent rod, line to the fish, tension in the
-   green, depth/distance/stamina bar, counts footer.
+1. `screenshots/1-fight.jpg` — the tradeoff at a glance: a frame-filling
+   legendary, bent rod and line, surge banner, and one huge tension
+   number sitting in the green between SLACK and SNAP.
 2. `screenshots/2-waters.jpg` — the six waters with mini band charts,
    codex progress per water, legendary status.
 3. `screenshots/3-catch.jpg` — counted catch card: log entry number,
@@ -105,11 +114,11 @@ Kelp, The Caldera Heart, The Last Echo.
 ## Layout
 
 - `game/index.html` — page shell (classic scripts, `file://` playable)
-- `game/src/data.js` — waters, species, lures, rods, quests, `COUNTS`
-- `game/src/art.js` — procedural fish, boat/angler, layered band scene
-- `game/src/engine.js` — cast/sink/bite/fight rules, log, shop, quests
-- `game/src/render.js` — the six screens and the tension gauge
-- `game/src/main.js` — input, frame loop, screenshot staging, test bot
+- `game/src/bands-species-tackle.js` — waters, species, lures, rods, quests, `COUNTS`
+- `game/src/big-fish-bright-water.js` — procedural fish, boat/angler, layered band scene
+- `game/src/tension-fight-ledger.js` — cast/sink/bite/fight rules, log, shop, quests
+- `game/src/tension-gauge-screens.js` — the six screens and the tension gauge
+- `game/src/cast-hook-reel.js` — input, frame loop, screenshot staging, test bot
 - `vendor/makefun-game.ts` — make.fun kit file, copied unchanged
 - `main.ts` — entry program for the grader
 
