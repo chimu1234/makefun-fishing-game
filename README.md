@@ -123,3 +123,6 @@ Kelp, The Caldera Heart, The Last Echo.
 - `main.ts` — entry program for the grader
 
 MIT licensed. All names, species and text are original.
+
+
+Day goal: sold + creel counts toward a daily quota in the HUD; the first sale past it banks a 20% bonus, once per day.
