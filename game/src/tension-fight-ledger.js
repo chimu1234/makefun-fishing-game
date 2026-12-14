@@ -25,7 +25,7 @@ function freshSave() {
     luresOwned: [true], lure: 0, rodsOwned: [true], rod: 0,
     creel: [], log: [], codex: {}, questsDone: {}, rep: 0,
     stats: { catch: 0, rare: 0, legendary: 0, release: 0, soldTotal: 0,
-             daySold: 0, bestDay: 0, heaviest: 0, waters: {} }
+             daySold: 0, bestDay: 0, heaviest: 0, waters: {}, quotaPaidDay: 0 }
   };
 }
 var S = freshSave();
@@ -92,6 +92,20 @@ function lure() { return LURES[S.lure]; }
 function rod() { return RODS[S.rod]; }
 function creelValue() {
   return S.creel.reduce(function (a, f) { return a + f.value; }, 0);
+}
+// Day quota: a real daily goal. Sold + creel shows progress; the bonus
+// banks once, the first sale that takes daySold past the quota.
+function dayQuota() { return 300 + S.day * 75 + level() * 25; }
+function quotaProgress() { return S.stats.daySold + creelValue(); }
+function quotaBonus() { return Math.round(dayQuota() * 0.2); }
+function quotaBanked() { return S.stats.quotaPaidDay === S.day; }
+function checkQuota() {
+  if (!quotaBanked() && S.stats.daySold >= dayQuota()) {
+    S.stats.quotaPaidDay = S.day;
+    S.coins += quotaBonus();
+    toast("DAY GOAL MET  +" + quotaBonus() + " coins");
+    sfx("quest");
+  }
 }
 function clockStr() {
   var h = Math.floor(S.clock / 60), m = Math.floor(S.clock % 60);
@@ -334,7 +348,7 @@ function sellAll() {
   S.creel = [];
   say("Sold " + n + " fish for " + total + " coins. Day worth: " + S.stats.daySold + ".");
   sfx("coins");
-  checkQuests(); saveGame();
+  checkQuota(); checkQuests(); saveGame();
   return total;
 }
 function buyLure(i) {

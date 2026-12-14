@@ -45,6 +45,111 @@ function chip(c, x, y, label, col) {
 function rarityCol(r) {
   return ["#7a8b8f", "#3a9e6e", "#2e7db5", "#7a4fc0", "#e8a00c"][r];
 }
+// Word-wrap into at most maxLines lines that fit maxW — menu notes are
+// never truncated with an ellipsis.
+function wrapLines(c, text, maxW, size, weight, maxLines) {
+  c.font = (weight || 600) + " " + size + "px system-ui, sans-serif";
+  var words = String(text).split(" "), lines = [], cur = "";
+  words.forEach(function (w) {
+    var next = cur ? cur + " " + w : w;
+    if (c.measureText(next).width > maxW && cur) { lines.push(cur); cur = w; }
+    else cur = next;
+  });
+  if (cur) lines.push(cur);
+  return lines.slice(0, maxLines || 2);
+}
+function drawWrapped(c, text, x, y, maxW, size, col, weight, maxLines) {
+  wrapLines(c, text, maxW, size, weight, maxLines).forEach(function (ln, i) {
+    txt(c, ln, x, y + i * (size + 3), size, col, "left", weight);
+  });
+}
+// Day-goal pill: progress counts sold + creel; bonus banks on sale.
+function drawQuotaPill(c, x, y, w) {
+  var q = dayQuota(), prog = quotaProgress(), u = clamp(prog / q, 0, 1);
+  var done = quotaBanked(), ready = !done && prog >= q;
+  c.fillStyle = "rgba(13,42,54,0.88)"; rr(c, x, y, w, 40, 12); c.fill();
+  txt(c, "DAY GOAL " + prog + "/" + q + "c", x + 14, y + 17, 14.5,
+      ready || done ? "#ffd166" : "#ffffff", "left", 900);
+  txt(c, done ? "bonus banked" : ready ? "sell to bank +" + quotaBonus() + "c"
+      : "+" + quotaBonus() + "c bonus", x + w - 14, y + 17, 12.5,
+      ready || done ? "#ffd166" : MINT, "right", 800);
+  c.fillStyle = "rgba(255,255,255,0.22)"; rr(c, x + 14, y + 25, w - 28, 8, 4); c.fill();
+  c.fillStyle = ready || done ? GOLD : "#2ee06f";
+  if (u > 0.01) { rr(c, x + 14, y + 25, (w - 28) * u, 8, 4); c.fill(); }
+}
+// Lure / rod shop art by type — no plain ellipses.
+function drawLureIcon(c, l, x, y) {
+  c.save(); c.translate(x, y);
+  if (l.t === 0) {           // spoon: dished oval, shine, treble hook
+    c.rotate(0.5); c.fillStyle = l.col;
+    c.beginPath(); c.ellipse(0, 0, 15, 8, 0, 0, 7); c.fill();
+    c.strokeStyle = "rgba(23,48,60,0.45)"; c.lineWidth = 1.4;
+    c.beginPath(); c.ellipse(0, 0, 15, 8, 0, 0, 7); c.stroke();
+    c.fillStyle = "rgba(255,255,255,0.75)";
+    c.beginPath(); c.ellipse(-5, -3, 6, 2.6, -0.4, 0, 7); c.fill();
+    c.strokeStyle = "#5a6b72"; c.lineWidth = 1.8;
+    c.beginPath(); c.arc(16, 7, 5, 0.2, 4.4); c.stroke();
+    c.beginPath(); c.arc(11, 10, 5, 2.4, 6.4); c.stroke();
+  } else if (l.t === 1) {    // fly: swept wings + hackle + tail fibres
+    c.strokeStyle = "rgba(255,255,255,0.85)"; c.lineWidth = 2; c.lineCap = "round";
+    [-0.9, -0.45, 0, 0.45].forEach(function (a) {
+      c.beginPath(); c.moveTo(-8, 2); c.lineTo(-8 - Math.cos(a) * 13, 2 + Math.sin(a) * 11); c.stroke();
+    });
+    c.fillStyle = l.col;
+    c.beginPath(); c.ellipse(2, 0, 13, 5, -0.25, 0, 7); c.fill();
+    c.strokeStyle = l.col; c.lineWidth = 2.4;
+    for (var i = 0; i < 5; i++) {
+      c.beginPath(); c.moveTo(-4 + i * 3.4, -3); c.lineTo(-6 + i * 3.4, -11); c.stroke();
+    }
+    c.fillStyle = "#17303c"; c.beginPath(); c.arc(13, -2, 2.6, 0, 7); c.fill();
+    c.strokeStyle = "#5a6b72"; c.lineWidth = 1.8;
+    c.beginPath(); c.arc(8, 8, 5.5, 0.4, 4.8); c.stroke();
+  } else if (l.t === 2) {    // jig: round head, eye, skirt strands
+    c.strokeStyle = l.col; c.lineWidth = 2.6; c.lineCap = "round";
+    for (var j = 0; j < 7; j++) {
+      c.beginPath(); c.moveTo(-2, 3);
+      c.quadraticCurveTo(-14 - j, 8 + j * 1.4, -20 - (j % 3) * 3, 4 + j * 2.2);
+      c.stroke();
+    }
+    c.fillStyle = l.col; c.beginPath(); c.arc(6, -3, 9, 0, 7); c.fill();
+    c.fillStyle = "rgba(255,255,255,0.8)";
+    c.beginPath(); c.arc(3, -6, 3.4, 0, 7); c.fill();
+    c.fillStyle = "#17303c"; c.beginPath(); c.arc(9, -4, 2.2, 0, 7); c.fill();
+    c.strokeStyle = "#5a6b72"; c.lineWidth = 1.8;
+    c.beginPath(); c.arc(12, 7, 5.5, 0.2, 4.6); c.stroke();
+  } else {                   // bait: curled worm + roe beads
+    c.strokeStyle = l.col; c.lineWidth = 6; c.lineCap = "round";
+    c.beginPath(); c.moveTo(-16, 6);
+    c.bezierCurveTo(-8, -10, 2, 10, 10, -4); c.stroke();
+    c.strokeStyle = "rgba(255,255,255,0.55)"; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(-14, 3); c.bezierCurveTo(-7, -7, 2, 6, 9, -5); c.stroke();
+    c.fillStyle = "#e4572e";
+    [[14, 6], [19, 1], [15, -4]].forEach(function (b) {
+      c.beginPath(); c.arc(b[0], b[1], 3.6, 0, 7); c.fill();
+      c.fillStyle = "rgba(255,255,255,0.8)";
+      c.beginPath(); c.arc(b[0] - 1.2, b[1] - 1.2, 1.2, 0, 7); c.fill();
+      c.fillStyle = "#e4572e";
+    });
+  }
+  c.restore();
+}
+function drawRodIcon(c, r, x, y, equipped) {
+  c.save(); c.translate(x, y);
+  c.strokeStyle = equipped ? "#b57808" : "#7a5a34"; c.lineCap = "round";
+  c.lineWidth = 4;
+  c.beginPath(); c.moveTo(-26, 12); c.quadraticCurveTo(2, -4, 30, -16); c.stroke();
+  c.lineWidth = 1.8; c.strokeStyle = "#3a2c20";
+  c.beginPath(); c.moveTo(6, -3); c.quadraticCurveTo(20, -10, 30, -16); c.stroke();
+  c.fillStyle = "#243b4a"; rr(c, -32, 9, 16, 7, 3.5); c.fill();   // grip
+  c.strokeStyle = "#d8c9a0"; c.lineWidth = 2;                     // reel
+  c.beginPath(); c.arc(-14, 16, 6, 0, 7); c.stroke();
+  c.beginPath(); c.moveTo(-20, 16); c.lineTo(-8, 16); c.stroke();
+  c.strokeStyle = "rgba(23,48,60,0.55)"; c.lineWidth = 1.4;       // guides
+  [[-2, 1], [10, -6], [21, -12]].forEach(function (g) {
+    c.beginPath(); c.arc(g[0], g[1] + 4, 2.8, 0, 7); c.stroke();
+  });
+  c.restore();
+}
 
 function drawTopBar(c) {
   c.fillStyle = "rgba(13,42,54,0.94)";
@@ -66,7 +171,8 @@ function drawTopBar(c) {
     x += w + 8;
   });
   txt(c, S.coins + " coins", 1260, 27, 18, GOLD, "right", 800);
-  txt(c, fighting ? "Day " + S.day + "  ·  Lv " + level()
+  txt(c, fighting ? "Day " + S.day + "  ·  Lv " + level() +
+        "  ·  goal " + quotaProgress() + "/" + dayQuota() + "c"
       : "Day " + S.day + "  " + clockStr() + "  " + WEATHERS[S.weather].n +
         "  tide " + TIDES[S.tide] + "  Lv " + level(),
       1260, 48, 13.5, "#dceef2", "right", 650);
@@ -95,7 +201,7 @@ function drawFooter(c) {
       22, 708, 15, "#ffffff", "left", 700);
   txt(c, "caught " + S.stats.catch + "  ·  codex " + Object.keys(S.codex).length +
       "/" + COUNTS.species + "  ·  creel " + S.creel.length + " fish (" +
-      creelValue() + "c)  ·  day worth " + S.stats.daySold + "c",
+      creelValue() + "c)  ·  day goal " + quotaProgress() + "/" + dayQuota() + "c",
       1260, 708, 15, GOLD, "right", 700);
 }
 function drawMsg(c) {
@@ -140,7 +246,7 @@ function drawFishScreen(c) {
     : G.phase === "cast" ? Math.min(1, G.castT * 2.4) : 0;
   var holdingNow = G.keys[" "] || G.mouse.down;
   var reelSpin = fighting && holdingNow ? G.t * 14 : G.t * 1.2;
-  var tip = drawBoat(c, 215, surf + 4, G.t, rodBend, castPose, water().accent, reelSpin);
+  var tip = drawBoat(c, 215, surf + 12, G.t, rodBend, castPose, water().accent, reelSpin);
 
   // Aim marker + power.
   if (G.phase === "aim" || G.phase === "charge") {
@@ -181,14 +287,28 @@ function drawFishScreen(c) {
   if (lurePt) {
     // Line with sag; vibration grows with tension.
     var vib = fighting ? Math.sin(G.t * 42) * G.tension * 0.045 : 0;
-    c.strokeStyle = fighting && G.tension > 85 ? "#ff5a3c" : "rgba(255,255,255,0.92)";
+    var sag = fighting ? 8 : 46;
+    var ctrlX = (tip.x + lurePt.x) / 2;
+    var ctrlY = Math.max(tip.y, lurePt.y) + sag + vib;
+    // Dark under-stroke so the line reads against sky and bright water.
+    c.strokeStyle = "rgba(13,42,54,0.55)"; c.lineWidth = fighting ? 4.2 : 3.4;
+    c.lineCap = "round";
+    c.beginPath(); c.moveTo(tip.x, tip.y);
+    c.quadraticCurveTo(ctrlX, ctrlY, lurePt.x, lurePt.y + vib); c.stroke();
+    c.strokeStyle = fighting && G.tension > 85 ? "#ff5a3c" : "rgba(255,255,255,0.95)";
     c.lineWidth = fighting ? 2.4 : 1.8;
     c.beginPath();
     c.moveTo(tip.x, tip.y);
-    var sag = fighting ? 8 : 46;
-    c.quadraticCurveTo((tip.x + lurePt.x) / 2, Math.max(tip.y, lurePt.y) + sag + vib,
-                       lurePt.x, lurePt.y + vib);
+    c.quadraticCurveTo(ctrlX, ctrlY, lurePt.x, lurePt.y + vib);
     c.stroke();
+    // Splash crown where the line cuts the surface.
+    if (G.phase !== "cast" && lurePt.y > surf) {
+      var uEntry = clamp((surf - tip.y) / Math.max(1, lurePt.y - tip.y), 0, 1);
+      var entryX = (1 - uEntry) * (1 - uEntry) * tip.x +
+                   2 * (1 - uEntry) * uEntry * ctrlX + uEntry * uEntry * lurePt.x;
+      drawLineSplash(c, entryX, surf, G.t,
+        fighting ? 0.95 + G.tension / 110 : G.phase === "bite" ? 1.25 : 0.55);
+    }
     if (!fighting) {
       // Lure body in its own color, wobbling like it swims, with a halo
       // so the eye never loses it against the bands.
@@ -223,6 +343,8 @@ function drawFishScreen(c) {
     txt(c, "sonar: something is circling the " + BANDS[G.targetBand].name + " band…",
         G.lureX, surf - 34, 15.5, "#ffffff", "center", 700);
   }
+  if (G.phase !== "fight" && G.phase !== "catch")
+    drawQuotaPill(c, 948, 70, 314);
   drawTackleBar(c);
   drawInstruction(c);
   if (G.phase === "catch" && G.catchCard) drawCatchCard(c);
@@ -319,7 +441,9 @@ function drawTackleBar(c) {
   // Bottom-left: water, lure, depth band chips — always one click away.
   panel(c, 18, 560, 296, 112);
   txt(c, water().name, 36, 586, 19, INK, "left", 850);
-  txt(c, lure().n + " (" + LURE_TYPES[lure().t] + ")  ·  " + rod().n, 36, 606, 14, "#4a6572", "left", 650);
+  drawLureIcon(c, lure(), 282, 584);
+  txt(c, lure().n + " · " + LURE_TYPES[lure().t], 36, 604, 13.5, "#4a6572", "left", 700);
+  txt(c, rod().n, 254, 604, 12.5, "#4a6572", "right", 650);
   var canTackle = G.phase === "aim" || G.phase === "charge";
   for (var i = 0; i < 4; i++) {
     (function (band) {
@@ -349,8 +473,9 @@ function drawInstruction(c) {
     c.font = "700 15.5px system-ui, sans-serif";
     var w = c.measureText(s).width + 40;
     c.fillStyle = "rgba(13,42,54,0.82)";
-    rr(c, 640 - w / 2, 596, w, 34, 17); c.fill();
-    txt(c, s, 640, 618, 15.5, "#ffffff", "center", 700);
+    var ix = Math.max(336, 640 - w / 2);
+    rr(c, ix, 596, w, 34, 17); c.fill();
+    txt(c, s, ix + w / 2, 618, 15.5, "#ffffff", "center", 700);
   }
 }
 
@@ -364,9 +489,29 @@ function drawCatchCard(c) {
   c.translate(640, 374); c.scale(0.86 + 0.14 * ease, 0.86 + 0.14 * ease);
   c.translate(-640, -374);
   panel(c, 290, 104, 700, 540);
-  chip(c, 330, 130, "LOG ENTRY #" + card.entry.no + " — COUNTED", TEAL);
-  chip(c, 640, 130, RARITY[sp.r], rarityCol(sp.r));
-  if (card.isNew) chip(c, 790, 130, "NEW SPECIES " + Object.keys(S.codex).length + "/" + COUNTS.species, CORAL);
+  // Rarity frame + banner: the portrait announces its tier at a glance.
+  c.strokeStyle = rarityCol(sp.r); c.lineWidth = 4 + sp.r * 2;
+  rr(c, 296, 110, 688, 528, 14); c.stroke();
+  c.fillStyle = rarityCol(sp.r);
+  rr(c, 296, 110, 688, 46, 14); c.fill();
+  c.fillRect(296, 132, 688, 24);
+  var diamonds = "";
+  for (var di = 0; di <= sp.r; di++) diamonds += "◆ ";
+  txt(c, diamonds + RARITY[sp.r] + "  " + diamonds, 640, 142, 24, "#ffffff", "center", 900);
+  chip(c, 330, 166, "LOG ENTRY #" + card.entry.no + " — COUNTED", TEAL);
+  if (card.isNew) chip(c, 760, 166, "NEW SPECIES " + Object.keys(S.codex).length + "/" + COUNTS.species, CORAL);
+  // Sunburst rays behind the specimen, clipped to the card.
+  c.save(); rr(c, 300, 162, 680, 300, 12); c.clip();
+  c.fillStyle = rarityCol(sp.r);
+  for (var ray = 0; ray < 12; ray++) {
+    c.globalAlpha = ray % 2 ? 0.05 : 0.11;
+    c.beginPath(); c.moveTo(640, 300);
+    var a0 = ray * Math.PI / 6 + G.t * 0.05, a1 = a0 + Math.PI / 12;
+    c.lineTo(640 + Math.cos(a0) * 460, 300 + Math.sin(a0) * 460);
+    c.lineTo(640 + Math.cos(a1) * 460, 300 + Math.sin(a1) * 460);
+    c.closePath(); c.fill();
+  }
+  c.restore(); c.globalAlpha = 1;
   var glow = c.createRadialGradient(640, 282, 20, 640, 282, 300);
   glow.addColorStop(0, sp.r >= 3 ? "rgba(255,209,102,0.5)" : "rgba(127,200,188,0.35)");
   glow.addColorStop(1, "rgba(255,209,102,0)");
@@ -551,10 +696,19 @@ function drawShop(c) {
   if (S.creel.length > 9) txt(c, "+ " + (S.creel.length - 9) + " more…", 66, 196 + 9 * 32, 15, "#6a7f88", "left", 600);
   if (!S.creel.length) txt(c, "Empty creel. The water is waiting (F).", 66, 210, 16, "#6a7f88", "left", 600);
   // Day ledger box.
-  c.fillStyle = "#f4ecd8"; rr(c, 60, 496, 422, 74, 12); c.fill();
-  txt(c, "DAY " + S.day + " LEDGER", 82, 526, 15, "#8a97a0", "left", 850);
-  txt(c, "sold today " + S.stats.daySold + "c", 82, 552, 19, INK, "left", 850);
-  txt(c, "best day " + S.stats.bestDay + "c", 460, 552, 16, TEAL, "right", 750);
+  c.fillStyle = "#f4ecd8"; rr(c, 60, 488, 422, 82, 12); c.fill();
+  txt(c, "DAY " + S.day + " LEDGER", 82, 514, 15, "#8a97a0", "left", 850);
+  txt(c, "sold today " + S.stats.daySold + "c", 82, 538, 19, INK, "left", 850);
+  txt(c, "best day " + S.stats.bestDay + "c", 460, 538, 16, TEAL, "right", 750);
+  txt(c, "DAY GOAL " + quotaProgress() + "/" + dayQuota() + "c" +
+      (quotaBanked() ? " · banked"
+        : quotaProgress() >= dayQuota() ? " · sell: +" + quotaBonus() + "c"
+        : " · +" + quotaBonus() + "c bonus"),
+      82, 562, 13.5, quotaProgress() >= dayQuota() ? "#b57808" : TEAL, "left", 850);
+  c.fillStyle = "#e4d8bc"; rr(c, 300, 552, 160, 9, 4.5); c.fill();
+  c.fillStyle = quotaProgress() >= dayQuota() ? GOLD : "#2ee06f";
+  if (quotaProgress() > 0)
+    { rr(c, 300, 552, 160 * clamp(quotaProgress() / dayQuota(), 0, 1), 9, 4.5); c.fill(); }
   button(c, 60, 584, 200, 54, "SELL ALL +" + creelValue() + "c",
     function () { sellAll(); }, { primary: true, size: 17, disabled: !S.creel.length });
   button(c, 276, 584, 206, 54, "SLEEP → DAY " + (S.day + 1),
@@ -577,13 +731,12 @@ function drawShop(c) {
       rr(c, x, y, 166, 100, 12); c.fill();
       c.strokeStyle = equipped ? GOLD : "rgba(23,48,60,0.15)"; c.lineWidth = equipped ? 3 : 1.2;
       rr(c, x, y, 166, 100, 12); c.stroke();
-      c.fillStyle = l.col;
-      c.beginPath(); c.ellipse(x + 22, y + 24, 13, 7, 0.5, 0, 7); c.fill();
-      txt(c, l.n, x + 42, y + 30, 13.5, INK, "left", 850);
+      drawLureIcon(c, l, x + 24, y + 22);
+      txt(c, l.n, x + 50, y + 30, 13, INK, "left", 850);
       txt(c, LURE_TYPES[l.t] + " · " + BANDS[l.band].name + " ×" + l.att.toFixed(2),
-          x + 10, y + 52, 10.5, "#4a6572", "left", 650);
-      txt(c, l.note.length > 30 ? l.note.slice(0, 29) + "…" : l.note, x + 10, y + 68, 9.5, "#8a97a0", "left", 600);
-      button(c, x + 10, y + 76, 146, 20,
+          x + 10, y + 50, 10.5, "#4a6572", "left", 650);
+      drawWrapped(c, l.note, x + 10, y + 63, 148, 9.5, "#8a97a0", 600, 2);
+      button(c, x + 10, y + 78, 146, 19,
         equipped ? "EQUIPPED" : owned ? "EQUIP" : "BUY " + priceFor(l.price) + "c",
         function () { buyLure(i); },
         { size: 13.5, active: equipped, disabled: !owned && S.coins < priceFor(l.price) });
@@ -596,9 +749,11 @@ function drawShop(c) {
       rr(c, x, y, 224, 100, 12); c.fill();
       c.strokeStyle = equipped ? GOLD : "rgba(23,48,60,0.15)"; c.lineWidth = equipped ? 3 : 1.2;
       rr(c, x, y, 224, 100, 12); c.stroke();
+      drawRodIcon(c, r, x + 182, y + 24, equipped);
       txt(c, r.n, x + 12, y + 30, 15, INK, "left", 850);
-      txt(c, "reel ×" + r.pw.toFixed(2) + " · grace ×" + r.grace.toFixed(2) + " — " + r.note,
-          x + 10, y + 52, 10.5, "#4a6572", "left", 650);
+      txt(c, "reel ×" + r.pw.toFixed(2) + " · grace ×" + r.grace.toFixed(2),
+          x + 10, y + 50, 10.5, "#4a6572", "left", 700);
+      drawWrapped(c, r.note, x + 10, y + 63, 206, 9.5, "#8a97a0", 600, 2);
       button(c, x + 16, y + 68, 200, 26,
         equipped ? "EQUIPPED" : owned ? "EQUIP" : "BUY " + priceFor(r.price) + "c",
         function () { buyRod(i); },
@@ -620,7 +775,7 @@ function drawHelp(c) {
     ["4  HOOK THE !", "Nibbles telegraph. On the splash and !, press SPACE or click — fast."],
     ["5  RIDE THE TENSION", "Hold to reel, release to cool. Green tires the fish; red snaps; slack shakes free."],
     ["6  COUNTER THE RUN", "Arrows telegraph a surge. Hold A or D into it to halve the tension spike."],
-    ["7  LOG + LEDGER", "Every catch is counted. Keep to sell; release for reputation — 1% off tackle per 10 rep."],
+    ["7  LOG + LEDGER", "Every catch is counted. Keep to sell; release for reputation. Hit the DAY GOAL for a bonus."],
     ["8  GROW", "XP unlocks 6 waters. Coins buy " + COUNTS.lures + " lures and " + COUNTS.rods + " rods. 18 quests pay. 6 legendaries wait."]
   ];
   lines.forEach(function (ln, i) {

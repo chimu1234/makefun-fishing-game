@@ -323,7 +323,20 @@ function runTests() {
   assert(sellAll() === 33 && S.coins === 153, "sell math");
   S.coins = 5000; buyLure(3); assert(S.lure === 3 && S.coins === 4100, "buy lure");
   buyRod(2); assert(S.rod === 2, "buy rod");
+  // Day quota: progress counts creel, bonus banks once on crossing sale.
+  S = freshSave();
+  assert(dayQuota() === 400, "day1 quota " + dayQuota());
+  S.creel = [{ name: "Dawn Perch", kg: 9, value: 450, rarity: 0 }];
+  assert(quotaProgress() === 450 && !quotaBanked(), "quota progress");
+  var coinsBefore = S.coins;
+  sellAll();
+  assert(quotaBanked() && S.coins === coinsBefore + 450 + quotaBonus(),
+    "quota bonus banked once: " + S.coins);
+  S.creel = [{ name: "Dawn Perch", kg: 1, value: 10, rarity: 0 }];
+  coinsBefore = S.coins; sellAll();
+  assert(S.coins === coinsBefore + 10, "quota bonus must not repeat");
   var dayBefore = S.day; sleep(); assert(S.day === dayBefore + 1 && S.clock === 360, "sleep");
+  assert(!quotaBanked() && quotaProgress() === 0, "quota resets next day");
   document.title = "TEST " + (out.errors.length ? "FAIL" : "PASS");
   var el = document.getElementById("testout");
   if (el) el.textContent = JSON.stringify(out);

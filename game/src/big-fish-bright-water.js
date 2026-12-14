@@ -214,7 +214,7 @@ function drawBoat(c, x, y, t, rodBend, castPose, accent, reelSpin) {
 
   c.save();
   c.translate(x, y + bob);
-  c.scale(0.98, 0.98);
+  var BS = 1.08; c.scale(BS, BS);
   c.rotate(Math.sin(t * 1.3) * 0.012 - rodBend * 0.03);
   // Hull with plank lines and a lit gunwale.
   c.fillStyle = "#8a4b2f";
@@ -227,6 +227,25 @@ function drawBoat(c, x, y, t, rodBend, castPose, accent, reelSpin) {
   });
   c.fillStyle = "#a85f3a"; c.fillRect(-118, -14, 240, 10);
   c.fillStyle = accent; c.fillRect(-118, -4, 240, 5);
+  // Bow cap, stern lantern and a creel with a tail sticking out.
+  c.fillStyle = "#6e3b22";
+  c.beginPath(); c.moveTo(104, -14); c.lineTo(126, -14); c.lineTo(108, 8); c.closePath(); c.fill();
+  c.strokeStyle = "#3a2c20"; c.lineWidth = 3;
+  c.beginPath(); c.moveTo(-112, -14); c.lineTo(-112, -44); c.stroke();
+  var lampGlow = c.createRadialGradient(-112, -50, 2, -112, -50, 26);
+  lampGlow.addColorStop(0, "rgba(255,209,102,0.75)");
+  lampGlow.addColorStop(1, "rgba(255,209,102,0)");
+  c.fillStyle = lampGlow; c.beginPath(); c.arc(-112, -50, 26, 0, 7); c.fill();
+  c.fillStyle = "#ffd166"; rr(c, -119, -58, 14, 16, 4); c.fill();
+  c.strokeStyle = "#3a2c20"; c.lineWidth = 2; rr(c, -119, -58, 14, 16, 4); c.stroke();
+  c.fillStyle = "#b98d4f"; rr(c, -34, -34, 30, 20, 5); c.fill();
+  c.strokeStyle = "rgba(90,60,30,0.7)";
+  [-28, -19, -10].forEach(function (lx) {
+    c.beginPath(); c.moveTo(lx, -34); c.lineTo(lx, -14); c.stroke();
+  });
+  c.fillStyle = "#7fc8bc";
+  c.beginPath(); c.moveTo(-22, -34); c.lineTo(-30, -48); c.lineTo(-14, -46);
+  c.lineTo(-17, -34); c.closePath(); c.fill();
   // Crate + ledger book on deck.
   c.fillStyle = "#c9a86a"; c.fillRect(-96, -38, 34, 24);
   c.strokeStyle = "rgba(90,60,30,0.6)"; c.lineWidth = 2;
@@ -260,6 +279,14 @@ function drawBoat(c, x, y, t, rodBend, castPose, accent, reelSpin) {
   c.lineTo(18 + lean, -68); c.lineTo(34 + lean, -94); c.closePath(); c.fill();
   c.fillStyle = "#e8b98a";                                       // head
   c.beginPath(); c.arc(36 + lean, -118, 13, 0, 7); c.fill();
+  c.fillStyle = "#5a4632";                                       // beard
+  c.beginPath(); c.arc(41 + lean, -110, 8, 0.2, 2.4); c.fill();
+  c.fillStyle = "#17303c";                                       // eye + brow
+  c.beginPath(); c.arc(43 + lean, -119, 1.9, 0, 7); c.fill();
+  c.strokeStyle = "#5a4632"; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(39 + lean, -124); c.lineTo(46 + lean, -123); c.stroke();
+  c.fillStyle = "rgba(232,120,90,0.45)";                         // cheek
+  c.beginPath(); c.arc(40 + lean, -114, 3.4, 0, 7); c.fill();
   c.fillStyle = "#e8b13c";                                       // hat
   c.beginPath(); c.ellipse(36 + lean, -127, 22, 6, -0.08, 0, 7); c.fill();
   c.beginPath(); c.arc(36 + lean, -128, 12, Math.PI, 0); c.fill();
@@ -289,9 +316,13 @@ function drawBoat(c, x, y, t, rodBend, castPose, accent, reelSpin) {
   var midX = gx + Math.cos(ang) * len * 0.55;
   var midY = gy + Math.sin(ang) * len * 0.55 + bendAmt * 0.55;
   tipY += bendAmt;
-  c.strokeStyle = "#3a2c20"; c.lineWidth = 4.5; c.lineCap = "round";
-  c.beginPath(); c.moveTo(gx - 16, gy + 10);
+  c.strokeStyle = "#3a2c20"; c.lineWidth = 5.5; c.lineCap = "round";
+  c.beginPath(); c.moveTo(gx - 18, gy + 11);
   c.quadraticCurveTo(midX, midY, tipX, tipY); c.stroke();
+  c.strokeStyle = "#7a5a34"; c.lineWidth = 2.2;
+  c.beginPath(); c.moveTo(gx - 6, gy + 6);
+  c.quadraticCurveTo(midX, midY - 1.5, tipX, tipY); c.stroke();
+  c.fillStyle = "#243b4a"; rr(c, gx - 22, gy + 6, 18, 8, 4); c.fill(); // cork grip
   c.strokeStyle = "rgba(255,255,255,0.55)"; c.lineWidth = 1.4;
   for (var i = 1; i <= 4; i++) {
     var u = i / 5, ix = (1 - u) * (1 - u) * gx + 2 * (1 - u) * u * midX + u * u * tipX;
@@ -299,7 +330,7 @@ function drawBoat(c, x, y, t, rodBend, castPose, accent, reelSpin) {
     c.beginPath(); c.arc(ix, iy + 4, 3, 0, 7); c.stroke();
   }
   c.restore();
-  return { x: x + tipX * 0.98, y: y + bob + tipY * 0.98, gx: x + gx * 0.98, gy: y + bob + gy * 0.98 };
+  return { x: x + tipX * BS, y: y + bob + tipY * BS, gx: x + gx * BS, gy: y + bob + gy * BS };
 }
 
 // Foreground dressing per water: silhouettes at the frame edges and the
@@ -553,4 +584,37 @@ function depthToY(surf, bandH, depthM) {
     }
   }
   return surf + bandH * 3.92;
+}
+
+// Surface splash where the line cuts the water: expanding rings plus a
+// crown of droplets, deterministic in t so screenshots repeat.
+function drawLineSplash(c, x, surf, t, intensity) {
+  var k = intensity == null ? 1 : intensity;
+  c.save();
+  for (var i = 0; i < 3; i++) {
+    var u = ((t * 1.5 + i / 3) % 1);
+    c.strokeStyle = "rgba(255,255,255," + (0.75 * (1 - u) * k).toFixed(2) + ")";
+    c.lineWidth = 2.6 - u * 1.2;
+    c.beginPath();
+    c.ellipse(x, surf + 3, 14 + u * 62 * k, (14 + u * 62 * k) * 0.20, 0, 0, 7);
+    c.stroke();
+  }
+  c.fillStyle = "rgba(245,252,255,0.95)";
+  for (var d = 0; d < 14; d++) {
+    var ph = (t * 2.2 + d * 0.37) % 1;
+    var dx = Math.sin(d * 2.4) * (10 + ph * 34) * k;
+    var dy = -Math.sin(ph * Math.PI) * (26 + (d % 4) * 9) * k;
+    c.globalAlpha = (1 - ph) * 0.95;
+    c.beginPath(); c.arc(x + dx, surf + dy, 2.6 - ph * 1.2, 0, 7); c.fill();
+  }
+  c.globalAlpha = 0.9;
+  c.strokeStyle = "rgba(255,255,255,0.85)"; c.lineWidth = 2.4; c.lineCap = "round";
+  for (var a = -2; a <= 2; a++) {
+    var lift = (0.7 + 0.3 * Math.sin(t * 9 + a * 1.7)) * k;
+    c.beginPath();
+    c.moveTo(x + a * 7, surf);
+    c.quadraticCurveTo(x + a * 13, surf - 20 * lift, x + a * 19, surf - 6 * lift);
+    c.stroke();
+  }
+  c.restore();
 }
